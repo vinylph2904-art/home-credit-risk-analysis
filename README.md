@@ -1,17 +1,14 @@
-﻿# Home Credit · Vercel Preview
+# Home Credit · Vercel Preview
 
-This branch is a standalone Flask deployment. In Vercel, select this branch and leave Root Directory at the repository root.
+This branch is a standalone Flask demo. Select `vercel-preview` in Vercel, leave the Root Directory at the repository root, and set `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` for Preview. Fluid Compute must be enabled. The demo opens directly and requires no MySQL connection or login configuration.
 
-The Overview and Segments pages read precomputed CSV metrics from the 184,506 labeled training cases. This Preview supports segment selection and group filtering. Research record drill-through and arbitrary range filters are available in the full local app. The prediction workspace uses 200 starting cases and 300 reserve cases.
+- **Tổng quan and Phân khúc** read CSV metrics computed from 184,506 labeled training cases.
+- **Demo dự đoán** opens with 200 cases. Download a CSV template, import IDs from the 300 reserve cases, and score a case with the existing CatBoost model.
+- **Đánh giá mô hình** displays the saved validation results.
+- Imported IDs and scores persist in browser storage for the current site URL. The full local app provides role-based login, research record drill-through, and shared scoring history.
 
-## MySQL setup
-
-Provision an empty MySQL database reachable from Vercel. Use the local export directory containing `demo_seed.sql.gz` and `manifest.json`. The SQL archive is provisioned separately from the web build.
-
-With the deployment's Python dependencies installed, set `MYSQL_HOST`, optionally `MYSQL_PORT` (defaults to 3306), `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` and strong values for `HC_ADMIN_PASSWORD`, `HC_MANAGER_PASSWORD`, and `HC_DASHBOARD_PASSWORD`. Run this once against the empty database:
+To run the demo locally with the requirements installed:
 
 ```sh
-python scripts/load_vercel_demo.py /path/to/vercel_demo
+python -m flask --app app run
 ```
-
-On Vercel, set the same MySQL connection variables and a strong random `FLASK_SECRET_KEY`. The account credentials are set during the database load. Sign in as `risk_manager`, download the template from the applications page, upload one of its reserve IDs, then open and score the new case.

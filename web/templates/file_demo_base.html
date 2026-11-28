@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Home Credit{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='file_demo.css') }}">
+  {% if plotly_enabled %}
+  <script src="{{ url_for('plotly_javascript') }}"></script>
+  <script defer src="{{ url_for('static', filename='chart_interactions.js') }}"></script>
+  {% endif %}
+</head>
+<body>
+  <header class="site-header">
+    <nav aria-label="Điều hướng chính">
+      <a class="brand" href="{{ url_for('dashboard') }}">Home Credit</a>
+      {% for endpoint, label in [('dashboard', 'Tổng quan'), ('risk_dashboard', 'Phân khúc'), ('applications', 'Demo dự đoán'), ('model_info', 'Đánh giá mô hình')] %}
+      <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  {% if request.endpoint == 'model_info' %}
+  <script>
+    document.querySelectorAll('[data-open]').forEach(button => button.onclick = () => document.getElementById(button.dataset.open)?.showModal());
+    document.querySelectorAll('[data-close]').forEach(button => button.onclick = () => button.closest('dialog')?.close());
+  </script>
+  {% endif %}
+</body>
+</html>
