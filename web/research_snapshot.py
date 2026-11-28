@@ -7,7 +7,7 @@ from flask import render_template, request, url_for
 import pandas as pd
 
 from web import runtime
-from web.financial import DIMENSIONS, bar_figure
+from web.financial import DIMENSIONS, RATIOS, bar_figure
 
 
 def enabled():
@@ -22,6 +22,12 @@ def read_summary():
 @lru_cache(maxsize=1)
 def dashboard_layouts():
     source = runtime.ROOT / 'deploy_data/dashboard_layout.json'
+    return json.loads(source.read_text(encoding='utf-8'))
+
+
+@lru_cache(maxsize=1)
+def ratio_panels():
+    source = runtime.ROOT / 'deploy_data/research_ratio_panels.json'
     return json.loads(source.read_text(encoding='utf-8'))
 
 
@@ -41,8 +47,21 @@ def render(overview):
     rows = (summary.loc[summary['dimension'].eq(dimension) & summary['label'].eq(group)]
             if group else summary.loc[summary['dimension'].eq('overall')])
     values['financial_summary'] = {**values['financial_summary'], **runtime.records(rows)[0]}
-    for key, selected in [('ratio_options', 'ratio'), ('history_options', 'history_metric')]:
-        values[key] = {values[selected]: values[key][values[selected]]}
+    ratio = request.args.get('ratio', layout['ratio'])
+    if ratio not in RATIOS:
+        raise ValueError('Tỷ số tài chính không hợp lệ.')
+    if ratio != layout['ratio']:
+        variants = ratio_panels()
+        if overview:
+            panel = variants['overview'][ratio]
+        elif group:
+            panel = variants['selected'][dimension][group][ratio]
+        else:
+            panel = variants['segments'][dimension][ratio]
+        values['financial_panels'] = list(layout['financial_panels'])
+        values['financial_panels'][4 if overview else 3] = panel
+    values['ratio'] = ratio
+    values['history_options'] = {layout['history_metric']: layout['history_options'][layout['history_metric']]}
     return render_template('financial_dashboard.html', **values, financial_view=True,
                            plotly_enabled=True, snapshot_only=True,
                            active='dashboard' if overview else 'risk_dashboard')
