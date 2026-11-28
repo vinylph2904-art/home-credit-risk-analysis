@@ -1,9 +1,13 @@
-const {starter, reserve} = JSON.parse(document.querySelector('#demo-data').textContent);
+const {starter, reserve, details} = JSON.parse(document.querySelector('#demo-data').textContent);
 const storageKey = 'home-credit-file-demo-v1';
 const select = document.querySelector('#case-id');
 const status = document.querySelector('#demo-status');
 const result = document.querySelector('#score-result');
 const formatPercent = new Intl.NumberFormat('vi', {style: 'percent', maximumFractionDigits: 2});
+const profileDetails = new Map(details.map(row => [row.SK_ID_CURR, row]));
+const formatNumber = new Intl.NumberFormat('vi');
+const pageSize = 25;
+let page = 0;
 let stored;
 try {
   stored = JSON.parse(localStorage.getItem(storageKey)) || {};
@@ -29,13 +33,45 @@ function showScore() {
     : 'Chưa chấm điểm hồ sơ này.';
 }
 
+function renderRows() {
+  const ids = [...starter, ...imported];
+  const pages = Math.ceil(ids.length / pageSize);
+  const rows = ids.slice(page * pageSize, (page + 1) * pageSize).map(id => {
+    const row = document.createElement('tr');
+    const profile = profileDetails.get(id);
+    const score = scores.get(String(id));
+    const button = Object.assign(document.createElement('button'), {
+      type: 'button', className: 'button small', textContent: 'HC-' + id
+    });
+    button.addEventListener('click', () => {
+      select.value = id;
+      showScore();
+      select.focus();
+    });
+    row.insertCell().append(button);
+    for (const value of [profile.credit, profile.income]) {
+      row.insertCell().textContent = value == null ? '—' : formatNumber.format(value);
+    }
+    row.insertCell().textContent = score ? formatPercent.format(score.score) : 'Chưa chấm';
+    return row;
+  });
+  document.querySelector('#case-rows').replaceChildren(...rows);
+  document.querySelector('#case-page').textContent = (page + 1) + ' / ' + pages;
+  document.querySelector('#previous-cases').disabled = page === 0;
+  document.querySelector('#next-cases').disabled = page + 1 === pages;
+}
+
+document.querySelector('#previous-cases').onclick = () => { page -= 1; renderRows(); };
+document.querySelector('#next-cases').onclick = () => { page += 1; renderRows(); };
+
 function render(selected) {
   const ids = [...starter, ...imported];
   select.replaceChildren(...ids.map(id => new Option('HC-' + id, id)));
-  if (selected) select.value = selected;
+  if (selected) { select.value = selected; page = Math.floor(ids.indexOf(selected) / pageSize); }
   document.querySelector('#case-count').textContent = ids.length + ' hồ sơ';
   document.querySelector('#download-template').disabled = imported.size === reserve.length;
   showScore();
+  renderRows();
 }
 
 async function send(url, body) {
@@ -85,6 +121,7 @@ document.querySelector('#score-form').addEventListener('submit', async event => 
     status.textContent = 'Đã chấm điểm HC-' + id + '.';
     save();
     showScore();
+    renderRows();
   } catch (error) {
     status.textContent = error.message;
   } finally {

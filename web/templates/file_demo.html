@@ -1,29 +1,42 @@
-{% extends 'file_demo_base.html' %}
+{% extends 'base.html' %}
+{% set assessment_view = true %}
+{% set financial_view = true %}
 {% block title %}Demo dự đoán · Home Credit{% endblock %}
+{% block breadcrumb %}Công việc & hồ sơ{% endblock %}
+{% block topbar_content %}<div class="financial-topbar-title"><h1>Rà soát hồ sơ</h1></div>{% endblock %}
 {% block content %}
-<h1>Demo dự đoán</h1>
+
 <p>Chọn hồ sơ để chấm điểm bằng CatBoost. Mã đã nhập và kết quả được lưu trên trình duyệt này.</p>
 <section class="panel">
   <h2>Nhập hồ sơ dự phòng</h2>
-  <div class="actions">
-    <button id="download-template" type="button">Tải CSV mẫu</button>
+  <div class="button-row">
+    <button class="button" id="download-template" type="button">Tải CSV mẫu</button>
     <form id="import-form">
       <label for="profile-file">File hồ sơ</label>
       <input id="profile-file" name="file" type="file" accept=".csv,.xlsx" required>
-      <button type="submit">Nhập hồ sơ</button>
+      <button class="button" type="submit">Nhập hồ sơ</button>
     </form>
   </div>
 </section>
 <section class="panel">
   <h2 id="case-count">Danh sách hồ sơ</h2>
-  <form id="score-form" class="actions">
+  <form id="score-form" class="button-row">
     <label for="case-id">Mã hồ sơ</label>
     <select id="case-id" required></select>
-    <button type="submit">Chấm điểm</button>
+    <button class="button" type="submit">Chấm điểm</button>
   </form>
   <p id="score-result" aria-live="polite"></p>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Mã hồ sơ</th><th>Khoản vay</th><th>Thu nhập</th><th>Điểm rủi ro</th></tr></thead>
+    <tbody id="case-rows"></tbody>
+  </table></div>
+  <div class="button-row">
+    <button class="button" id="previous-cases" type="button">Trang trước</button>
+    <span id="case-page"></span>
+    <button class="button" id="next-cases" type="button">Trang sau</button>
+  </div>
 </section>
 <p id="demo-status" role="status"></p>
-<script id="demo-data" type="application/json">{{ {'starter': starter, 'reserve': reserve}|tojson }}</script>
+<script id="demo-data" type="application/json">{{ {'starter': starter, 'reserve': reserve, 'details': details}|tojson }}</script>
 <script defer src="{{ url_for('static', filename='file_demo.js') }}"></script>
 {% endblock %}

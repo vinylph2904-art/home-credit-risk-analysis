@@ -1,4 +1,5 @@
-{% extends report_base|default('base.html') %}
+{% extends 'base.html' %}
+{% set financial_view = true %}
 {% block title %}Phân tích dữ liệu nghiên cứu{% endblock %}
 {% block content %}
 <h1>{{ 'Tổng quan tài chính và tín dụng' if overview else 'Phân tích phân khúc' }}</h1>
