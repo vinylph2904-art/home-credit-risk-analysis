@@ -1,5 +1,7 @@
 """Scoring, simulations, model evaluation and scoring history."""
 import math
+import json
+from datetime import datetime, timedelta, timezone
 from flask import Response, abort, flash, g, jsonify, redirect, render_template, request, send_file
 import pandas as pd
 from web.analytics import policy_scenario
@@ -95,15 +97,16 @@ def history():
     if days:
         if days not in ['7', '30']:
             raise ValueError('Khoảng thời gian không hợp lệ.')
-        conditions.append('e.scored_at >= UTC_TIMESTAMP() - INTERVAL %s DAY')
-        params.append(int(days))
+        conditions.append('e.scored_at >= %s')
+        params.append((datetime.now(timezone.utc) - timedelta(days=int(days))).strftime('%Y-%m-%d %H:%M:%S'))
     where = ' WHERE ' + ' AND '.join(conditions) if conditions else ''
-    source = ' FROM scoring_events e JOIN demo_profiles p USING(profile_id) JOIN application_features f ON f.SK_ID_CURR=p.source_application_id'
+    source = ' FROM scoring_events e JOIN demo_profiles p USING(profile_id)'
     page = runtime.positive_id(request.args.get('page', '1'))
     count = runtime.get_db().queryDataset('SELECT COUNT(*) AS n' + source + where, tuple(params)).iloc[0]['n']
     page = min(page, max(1, math.ceil(count/20)))
-    events = runtime.get_db().queryDataset('SELECT e.*, p.case_label, p.source_application_id, p.review_status, p.assignee, f.AMT_CREDIT' + source + where
+    events = runtime.get_db().queryDataset('SELECT e.*, p.case_label, p.source_application_id, p.review_status, p.assignee' + source + where
         + ' ORDER BY e.event_id DESC LIMIT %s OFFSET %s', tuple(params + [20, (page-1)*20]))
+    events['AMT_CREDIT'] = events['source_application_id'].map(runtime.scoring_profiles()['AMT_CREDIT'])
     versions = runtime.get_db().queryDataset('SELECT model_version FROM model_versions ORDER BY registered_at DESC')['model_version'].tolist()
     return render_template('history.html', active='history', events=runtime.records(events),
         total=int(count), page=page, pages=max(1, math.ceil(count/20)), profile_id=profile_id,
@@ -148,10 +151,17 @@ def model_evaluation_image():
 
 
 def event_input(event_id):
-    row = runtime.get_db().queryDataset('SELECT input_snapshot FROM scoring_events WHERE event_id=%s', (event_id,))
+    row = runtime.get_db().queryDataset('SELECT profile_id,input_snapshot FROM scoring_events WHERE event_id=%s', (event_id,))
     if row.empty:
         abort(404, 'Không tìm thấy lần chấm điểm.')
-    return Response(row.iloc[0]['input_snapshot'], mimetype='application/json')
+    snapshot = row.iloc[0]['input_snapshot']
+    if snapshot == '{}':
+        profile = runtime.get_profile(int(row.iloc[0]['profile_id']))
+        features = runtime.scoring_profiles().loc[[profile['source_application_id']], runtime.model.feature_order]
+        prepared = runtime.model.prepareInput(features).astype(object)
+        snapshot = json.dumps(runtime.records(prepared)[0], ensure_ascii=False,
+                              sort_keys=True, separators=(',', ':'), allow_nan=False)
+    return Response(snapshot, mimetype='application/json')
 
 
 

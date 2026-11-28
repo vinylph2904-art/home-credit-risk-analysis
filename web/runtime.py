@@ -6,7 +6,7 @@ import pandas as pd
 from pathlib import Path
 from flask import Response, abort, g
 import plotly
-from connectors.Connector import Connector
+from connectors.FileDemoConnector import FileDemoConnector
 from models.CreditRiskData import CreditRiskData
 from models.CreditRiskModel import CreditRiskModel
 from web.charts import DashboardCharts
@@ -54,7 +54,7 @@ REPORT_QUERY_VERSION = hashlib.sha256((ROOT / 'models/CreditRiskData.py').read_b
 
 def get_db():
     if 'db' not in g:
-        g.db = Connector()
+        g.db = FileDemoConnector()
         g.db.connect()
     return g.db
 

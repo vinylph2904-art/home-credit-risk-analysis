@@ -1,19 +1,27 @@
-# Home Credit · Vercel Preview
+﻿# Home Credit · Vercel Preview
 
-The Preview uses the original Flask routes and templates for login, user management, profile review, credit history, and scoring. The research overview and segments load precomputed reports from `deploy_data`. CatBoost reads the 182 scoring features for 200 starter and 300 reserve profiles from `deploy_data/demo_profiles.csv`.
+This demo uses the original Flask templates for login, profile review, credit history, model evaluation and administration. The research dashboard uses precomputed chart data and CSV summaries. All source profiles, credit history and CatBoost scoring inputs come from CSV files in `deploy_data`.
 
-## Shared demo database
+## Preview environment
 
-Use an empty MySQL 8 database reachable from Vercel. It stores demo accounts, assignments, and scoring history, plus the 500 source profiles and their history for the original profile and diagnostic views. The full research dataset stays outside the demo. Research drill-through and arbitrary research range filters are available in the full local app.
+Use the `vercel-preview` branch with the repository root as the Root Directory. Enable Fluid Compute and configure the following environment variables for **Preview**:
 
-On the machine containing the export, first set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` and strong passwords for `HC_ADMIN_PASSWORD`, `HC_MANAGER_PASSWORD`, and `HC_DASHBOARD_PASSWORD`. Then run:
+| Variable | Value |
+| --- | --- |
+| `VERCEL_SUPPORT_LARGE_FUNCTIONS` | `1` |
+| `FLASK_SECRET_KEY` | A stable random signing secret |
+| `HC_ADMIN_PASSWORD` | Demo password for `admin` |
+| `HC_MANAGER_PASSWORD` | Demo password for `risk_manager` |
+| `HC_DASHBOARD_PASSWORD` | Demo password for `analyst` |
 
-```powershell
-py -3.14 -X utf8 scripts/load_vercel_demo.py E:/UEL/home_credit/project/tmp/vercel_demo
-```
+Use separate passwords of at least 8 characters. Redeploy after saving the variables.
 
-The loader imports the export, creates the three accounts, and scores the 200 starter cases. The manager can import reserve IDs using the original CSV/Excel template and assign cases to the analyst. Assignments and scores are persisted across clients.
+## Demo workflow
 
-## Vercel
+The manager sees 200 starter cases and can import from 300 reserve cases through the original CSV/Excel import. The analyst starts with 15 assigned cases. To demonstrate assignment, assign a case as the manager and then sign in as the analyst **in the same browser**.
 
-Use branch `vercel-preview` and leave Root Directory at the repository root. Enable Fluid Compute and set `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` for Preview. Set the same five MySQL connection variables and a random, stable `FLASK_SECRET_KEY` for Preview. The three web account passwords are set during the database load. Open the new Preview deployment, then sign in as `admin`, `risk_manager`, or `analyst`.
+Source CSVs are indexed in temporary in-memory SQLite. The signed browser session holds demo changes and has a size limit. Browsers and deployment URLs have independent changes. The three accounts are configured through Vercel. Account creation, role changes and password changes are restricted in this demo. Research range filters and record-level research drill-through require the full local dataset.
+
+## Local run
+
+Set the same secret and three passwords in your shell, install the Python dependencies, and run `python -m flask --app app run` from the branch root.

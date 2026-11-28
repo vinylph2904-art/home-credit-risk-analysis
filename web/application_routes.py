@@ -293,7 +293,7 @@ def import_applications():
     valid = runtime.get_db().queryDataset(f'SELECT SK_ID_CURR FROM application_split WHERE dataset_role=%s AND SK_ID_CURR IN ({placeholders})',
                                  tuple(['application_test'] + ids))
     if set(valid['SK_ID_CURR']) != set(ids):
-        raise ValueError('Mọi mã nguồn phải thuộc application_test và có sẵn trong MySQL.')
+        raise ValueError('Mọi mã nguồn phải thuộc application_test và có sẵn trong dữ liệu demo.')
     existing = runtime.get_db().queryDataset(f'SELECT source_application_id FROM demo_profiles WHERE source_application_id IN ({placeholders})', tuple(ids))
     if not existing.empty:
         abort(409, 'File chứa hồ sơ đã có trong danh sách. Chưa nhập dòng nào.')

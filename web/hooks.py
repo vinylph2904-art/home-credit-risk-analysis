@@ -4,7 +4,7 @@ import hashlib
 import hmac
 import secrets
 from flask import abort, g, jsonify, render_template, request, session
-import mysql.connector
+import sqlite3
 from werkzeug.exceptions import HTTPException
 from web.auth import login_page
 from web.users import analyst_accounts
@@ -57,14 +57,6 @@ def invalid_input(error):
 
 
 
-def database_error(error):
-    if error.errno in [1062, 1451, 1452]:
-        return render_error('Dữ liệu trùng hoặc đang có liên kết lịch sử. Kiểm tra lại thao tác.', 409)
-    current_app.logger.error('MySQL error number: %s', error.errno)
-    return render_error('Chưa kết nối được dữ liệu. Kiểm tra MySQL và cấu hình máy chủ.', 503)
-
-
-
 def http_error(error):
     message = error.description
     if error.code == 413:
@@ -109,5 +101,5 @@ def register_hooks(app):
     app.before_request(check_csrf)
     app.context_processor(common_context)
     app.register_error_handler(ValueError, invalid_input)
-    app.register_error_handler(mysql.connector.Error, database_error)
+    app.register_error_handler(sqlite3.IntegrityError, lambda error: render_error('Dữ liệu trùng hoặc đang có liên kết.', 409))
     app.register_error_handler(HTTPException, http_error)

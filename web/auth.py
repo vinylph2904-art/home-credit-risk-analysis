@@ -6,6 +6,7 @@ from urllib.parse import unquote, urlsplit
 from flask import abort, g, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 from web.users import ROLES, find_user, audit
+from connectors.FileDemoConnector import JOURNAL_KEY
 
 COMMON = {'dashboard','risk_dashboard','model_info','model_evaluation_image',
           'applications','application_suggestions','application_detail','export_features','simulate_profile',
@@ -79,6 +80,13 @@ def login_page(error=None, status=200):
         next_url=safe_next_url(request.form.get('next') or request.args.get('next'))), status
 
 
+def clear_identity():
+    operations = session.get(JOURNAL_KEY)
+    session.clear()
+    if operations:
+        session[JOURNAL_KEY] = operations
+
+
 def configure_auth(app, get_db):
     app.config.update(PERMANENT_SESSION_LIFETIME=timedelta(hours=8))
     dummy_hash = generate_password_hash(secrets.token_hex(24))
@@ -93,7 +101,7 @@ def configure_auth(app, get_db):
         if user and user['is_active'] and user['role'] in ROLES and session.get('session_version') == user['session_version']:
             g.current_user = user
         elif user_id:
-            session.clear()
+            clear_identity()
         if request.endpoint == 'login':
             return None
         if g.current_user:
@@ -142,7 +150,7 @@ def configure_auth(app, get_db):
             valid_password = check_password_hash(user['password_hash'] if user else dummy_hash, password)
             if not (user and valid_password and user['is_active'] and user['role'] in ROLES):
                 return login_page('Tên đăng nhập hoặc mật khẩu chưa đúng.', 401)
-            session.clear()
+            clear_identity()
             session.permanent = True
             session['user_id'] = int(user['id'])
             session['session_version'] = int(user['session_version'])
@@ -158,5 +166,5 @@ def configure_auth(app, get_db):
     @app.post('/logout')
     def logout():
         audit(get_db(), int(g.current_user['id']), 'logout')
-        session.clear()
+        clear_identity()
         return redirect(url_for('login'))

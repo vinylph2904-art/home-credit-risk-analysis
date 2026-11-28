@@ -4,7 +4,6 @@ numpy==2.4.6
 scikit-learn==1.9.1
 matplotlib==3.10.9
 plotly==6.9.0
-mysql-connector-python==26.7.0
 joblib==1.6.0
 scipy==1.17.1
 Flask==3.1.3
