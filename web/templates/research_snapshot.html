@@ -1,0 +1,33 @@
+﻿{% extends 'base.html' %}
+{% block title %}Phân tích dữ liệu nghiên cứu{% endblock %}
+{% block content %}
+<h1>{{ 'Tổng quan tài chính và tín dụng' if overview else 'Phân tích phân khúc' }}</h1>
+<p>Tập train có nhãn{% if selected %} · {{ selected }}{% endif %}</p>
+<form method="get">
+  <label for="segment">Phân khúc</label>
+  <select id="segment" name="segment">
+    {% for key, label in dimensions.items() %}
+    <option value="{{ key }}" {% if key == dimension %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button class="button" type="submit">Xem phân khúc</button>
+</form>
+<div class="kpi-grid">
+  <article class="kpi"><span>Số hồ sơ</span><strong>{{ summary.n|number }}</strong></article>
+  <article class="kpi"><span>Tổng giá trị khoản vay</span><strong>{{ summary.credit|compact_amount }}</strong></article>
+  <article class="kpi"><span>Tỷ lệ khó khăn thanh toán</span><strong>{{ summary.rate|percent }}</strong></article>
+  <article class="kpi"><span>Trung vị khoản vay / thu nhập</span><strong>{{ summary.credit_income|times }}</strong></article>
+</div>
+<section class="panel"><h2>Tỷ lệ khó khăn thanh toán theo phân khúc</h2>{{ rate_chart|safe }}</section>
+<section class="panel">
+  <h2>{{ dimensions[dimension] }}</h2>
+  {% if selected %}<a href="{{ url_for(request.endpoint, segment=dimension) }}">Xem tất cả nhóm</a>{% endif %}
+  <div class="table-scroll"><table>
+    <thead><tr><th>Nhóm</th><th>Số hồ sơ</th><th>Giá trị khoản vay</th><th>Tỷ lệ khó khăn thanh toán</th></tr></thead>
+    <tbody>{% for row in groups %}<tr>
+      <td><a href="{{ url_for(request.endpoint, segment=dimension, finance_group=row.label) }}">{{ row.label }}</a></td>
+      <td>{{ row.n|number }}</td><td>{{ row.credit|compact_amount }}</td><td>{{ row.rate|percent }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}
