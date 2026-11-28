@@ -1,5 +1,8 @@
 """Shared model, database access and managed profile operations."""
 import hashlib
+from functools import lru_cache
+import os
+import pandas as pd
 from pathlib import Path
 from flask import Response, abort, g
 import plotly
@@ -106,9 +109,27 @@ def get_profile(profile_id):
 
 
 
+@lru_cache(maxsize=1)
+def scoring_profiles():
+    return pd.read_csv(ROOT / 'deploy_data/demo_profiles.csv', index_col='SK_ID_CURR',
+        usecols=['SK_ID_CURR', *model.feature_order], float_precision='round_trip',
+        dtype={column: str for column in model.categorical}, keep_default_na=False, na_values=[''])
+
+
 def get_features(profile_ids):
     # ID đến từ route đã kiểm tra quyền hoặc get_profiles() đã giới hạn người dùng.
-    data = get_data().getFeatures(profile_ids)
+    if os.environ.get('HC_RESEARCH_SNAPSHOT') == '1' and profile_ids:
+        marks = ','.join(['%s'] * len(profile_ids))
+        profiles = get_db().queryDataset(
+            f'SELECT profile_id, source_application_id FROM demo_profiles '
+            f'WHERE is_archived=0 AND profile_id IN ({marks}) ORDER BY profile_id', tuple(profile_ids))
+        source = scoring_profiles()
+        if not profiles['source_application_id'].isin(source.index).all():
+            abort(409, 'Hồ sơ thiếu dữ liệu chấm điểm trong bản demo.')
+        data = source.loc[profiles['source_application_id'], model.feature_order].copy()
+        data.index = pd.Index(profiles['profile_id'], name='profile_id')
+    else:
+        data = get_data().getFeatures(profile_ids)
     if len(data) != len(profile_ids):
         abort(409, 'Có hồ sơ không tồn tại hoặc đã được lưu trữ.')
     return data

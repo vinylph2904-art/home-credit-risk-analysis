@@ -116,6 +116,8 @@ def brand_logo():
 
 
 def plotly_javascript():
+    if research_snapshot.enabled() and request.environ.get('HTTP_X_VERCEL_ID'):
+        return redirect('/vendor-assets/plotly.min.js')
     return send_file(runtime.PLOTLY_JS, mimetype='text/javascript', conditional=True, max_age=86400)
 
 

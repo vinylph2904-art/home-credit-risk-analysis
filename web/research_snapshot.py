@@ -1,4 +1,5 @@
 """Read precomputed research aggregates for the Vercel demo."""
+import json
 from functools import lru_cache
 import os
 
@@ -18,7 +19,36 @@ def read_summary():
     return pd.read_csv(runtime.ROOT / 'deploy_data/research_summary.csv')
 
 
+@lru_cache(maxsize=1)
+def dashboard_layouts():
+    source = runtime.ROOT / 'deploy_data/dashboard_layout.json'
+    return json.loads(source.read_text(encoding='utf-8'))
+
+
 def render(overview):
+    dimension = request.args.get('segment', 'credit_band')
+    if dimension not in DIMENSIONS:
+        raise ValueError('Chiều phân tích không hợp lệ.')
+    group = request.args.get('finance_group')
+    layouts = dashboard_layouts()
+    layout = layouts.get('overview' if overview else dimension)
+    if group and not overview:
+        layout = layouts.get('selected', {}).get(dimension, {}).get(group)
+    if layout is None or (group and overview):
+        return render_group(overview)
+    values = dict(layout)
+    summary = read_summary()
+    rows = (summary.loc[summary['dimension'].eq(dimension) & summary['label'].eq(group)]
+            if group else summary.loc[summary['dimension'].eq('overall')])
+    values['financial_summary'] = {**values['financial_summary'], **runtime.records(rows)[0]}
+    for key, selected in [('ratio_options', 'ratio'), ('history_options', 'history_metric')]:
+        values[key] = {values[selected]: values[key][values[selected]]}
+    return render_template('financial_dashboard.html', **values, financial_view=True,
+                           plotly_enabled=True, snapshot_only=True,
+                           active='dashboard' if overview else 'risk_dashboard')
+
+
+def render_group(overview):
     dimension = request.args.get('segment', 'credit_band')
     if dimension not in DIMENSIONS:
         raise ValueError('Chiều phân tích không hợp lệ.')

@@ -1,14 +1,19 @@
 # Home Credit · Vercel Preview
 
-This branch is a standalone Flask demo. Select `vercel-preview` in Vercel, leave the Root Directory at the repository root, and set `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` for Preview. Fluid Compute must be enabled. The demo opens directly and requires no MySQL connection or login configuration.
+The Preview uses the original Flask routes and templates for login, user management, profile review, credit history, and scoring. The research overview and segments load precomputed reports from `deploy_data`. CatBoost reads the 182 scoring features for 200 starter and 300 reserve profiles from `deploy_data/demo_profiles.csv`.
 
-- **Tổng quan and Phân khúc** use the original dashboard templates with CSV metrics and precomputed charts from 184,506 labeled training cases.
-- **Demo dự đoán** opens with 200 cases. Download a CSV template, import IDs from the 300 reserve cases, and score a case with the existing CatBoost model.
-- **Đánh giá mô hình** displays the saved validation results.
-- Imported IDs and scores persist in browser storage for the current site URL. The full local app provides role-based login, research record drill-through, and shared scoring history.
+## Shared demo database
 
-To run the demo locally with the requirements installed:
+Use an empty MySQL 8 database reachable from Vercel. It stores demo accounts, assignments, and scoring history, plus the 500 source profiles and their history for the original profile and diagnostic views. The full research dataset stays outside the demo. Research drill-through and arbitrary research range filters are available in the full local app.
 
-```sh
-python -m flask --app app run
+On the machine containing the export, first set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` and strong passwords for `HC_ADMIN_PASSWORD`, `HC_MANAGER_PASSWORD`, and `HC_DASHBOARD_PASSWORD`. Then run:
+
+```powershell
+py -3.14 -X utf8 scripts/load_vercel_demo.py E:/UEL/home_credit/project/tmp/vercel_demo
 ```
+
+The loader imports the export, creates the three accounts, and scores the 200 starter cases. The manager can import reserve IDs using the original CSV/Excel template and assign cases to the analyst. Assignments and scores are persisted across clients.
+
+## Vercel
+
+Use branch `vercel-preview` and leave Root Directory at the repository root. Enable Fluid Compute and set `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` for Preview. Set the same five MySQL connection variables and a random, stable `FLASK_SECRET_KEY` for Preview. The three web account passwords are set during the database load. Open the new Preview deployment, then sign in as `admin`, `risk_manager`, or `analyst`.

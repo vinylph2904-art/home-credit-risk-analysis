@@ -1,5 +1,3 @@
-USE home_credit_ml;
-
 -- Thông tin quản lý hồ sơ demo, tách khỏi đặc trưng nghiên cứu.
 CREATE TABLE IF NOT EXISTS demo_profiles (
     profile_id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
